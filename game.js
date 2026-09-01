@@ -470,7 +470,7 @@
 
     let rows = `<tr><th>RD</th><th>VERSE</th><th>WORDS</th><th style="text-align:right">PTS</th></tr>`;
     state.results.forEach((r, i) => {
-      rows += `<tr><td>${i + 1}</td><td>${esc(r.ref)}</td><td class="sq">${r.squares}${r.fast ? '⚡' : ''}</td><td class="pts">${fmtPts(r.pts)}</td></tr>`;
+      rows += `<tr><td>${i + 1}</td><td>${esc(r.ref)}</td><td class="sq">${r.squares}${r.fast ? '⚡' : '🐌'}</td><td class="pts">${fmtPts(r.pts)}</td></tr>`;
     });
     rows += `<tr class="total"><td colspan="3">TOTAL${state.practice ? ' (practice)' : ''}</td><td class="pts">${fmtPts(state.total)} / ${fmtPts(MAX_GAME)}</td></tr>`;
     $('final-table').innerHTML = rows;
@@ -527,7 +527,7 @@
     // instead of expanding it into a rich link-preview card
     const lines = [
       `📖 Verse Drop No. ${puzzleNumber()}${state.practice ? ' (practice)' : ''} · ${transOf(transKey).tag}`,
-      ...state.results.map(r => `${r.squares}${r.fast ? '⚡' : ''} ${fmtPts(r.pts)}`),
+      ...state.results.map(r => `${r.squares}${r.fast ? '⚡' : '🐌'} ${fmtPts(r.pts)}`),
       `TOTAL ${fmtPts(state.total)} / ${fmtPts(MAX_GAME)}`,
       SHARE_URL,
     ];
