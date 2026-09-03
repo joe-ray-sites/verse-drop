@@ -303,6 +303,21 @@
   // ── Input: tap a chip to fill the next blank, or drag it onto a blank.
   //    A placed word can be tapped back to the bank, or dragged — off to the
   //    bank, or straight onto another blank. ──
+  // Magnet drop zones: a blank catches the word from well outside its visible
+  // box, so a near-miss snaps in instead of bouncing back to the bank.
+  const MAGNET_PX = 56;
+  function nearestSlot(x, y) {
+    let best = null, bestD = Infinity;
+    document.querySelectorAll('.slot').forEach(s => {
+      const r = s.getBoundingClientRect();
+      const dx = Math.max(r.left - x, 0, x - r.right);
+      const dy = Math.max(r.top - y, 0, y - r.bottom);
+      const d = Math.hypot(dx, dy);   // 0 when inside the box
+      if (d < bestD) { bestD = d; best = s; }
+    });
+    return bestD <= MAGNET_PX ? best : null;
+  }
+
   let drag = null;   // {chip, startX, startY, moved, hover, fromSlot}
   function beginDrag(chip, e, fromSlot = null) {
     drag = { chip, startX: e.clientX, startY: e.clientY, moved: false, hover: null, fromSlot };
@@ -333,8 +348,7 @@
     if (drag.moved) {
       drag.chip.style.left = (e.clientX - drag.w / 2) + 'px';
       drag.chip.style.top = (e.clientY - drag.h - 14) + 'px';   // above the finger
-      const el = document.elementFromPoint(e.clientX, e.clientY - drag.h / 2 - 14);
-      const slot = el && el.closest ? el.closest('.slot') : null;
+      const slot = nearestSlot(e.clientX, e.clientY - drag.h / 2 - 14);
       if (drag.hover && drag.hover !== slot) drag.hover.classList.remove('hover');
       drag.hover = slot;
       if (slot) slot.classList.add('hover');
