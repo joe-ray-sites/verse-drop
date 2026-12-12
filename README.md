@@ -7,13 +7,22 @@ step, no backend, everything client-side, deployable straight to GitHub Pages.
 
 ## How a day plays
 
-| Round | Source | Word bank | Decoys |
+Each day deals 5 verses — 3 New Testament, 1 Psalms/Proverbs, 1 Pentateuch —
+then orders them **most popular → least popular**, so the rounds get harder in
+two ways at once: less familiar verses *and* more decoys.
+
+| Round | Verse | Word bank | Decoys |
 |---|---|---|---|
-| 1 | Gospels & Acts | 3 words | 0 |
-| 2 | Paul's Letters | 3 words | 0 |
-| 3 | Letters & Revelation | 4 words | 1 |
-| 4 | Psalms & Proverbs | 5 words | 2 |
-| 5 | The Pentateuch | 6 words | 3 |
+| 1 | best-known of the day | 3 words | 0 |
+| 2 | | 3 words | 0 |
+| 3 | | 4 words | 1 |
+| 4 | | 5 words | 2 |
+| 5 | least-known of the day | 6 words | 3 |
+
+Popularity is each verse's global "Bible Rank" on
+[topverses.com](https://www.topverses.com/bible) (stored in
+`tools/topverses_ranks.json`). Over a year, the median rank by round runs
+roughly #63 → #232 → #460 → #1,074 → #2,561.
 
 Every round hides exactly 3 words. Scoring is points-up (maptap.gg style, not
 golf): **250 per correctly placed word**, **+100** for all three, and a **speed
@@ -24,8 +33,10 @@ Translations: **ESV** (default), **NKJV**, **NLT** — switchable in the ☰ men
 the blanks are re-dealt per translation. (NIV was dropped in December 2026 — see
 Content sourcing below.)
 
-The pool is **450 verses: 90 per round-tier**, so each round cycles through its
-whole tier every 90 days.
+The pool is **450 verses in 5 tiers of 90**. The 270 New Testament verses are
+split by popularity into *Best Known*, *Familiar* and *Deeper Cuts* (one verse
+from each per day); Psalms & Proverbs and the Pentateuch are their own tiers.
+Each tier cycles through all 90 of its verses every 90 days.
 
 ## File map
 
@@ -33,8 +44,9 @@ whole tier every 90 days.
 |---|---|
 | `index.html` | All markup + CSS. Header, round banner, verse card + word bank, bottom sheets, modals, toast. |
 | `game.js` | One IIFE: word engine (tokenize/blank-pick/decoys), drag-and-drop + tap-to-place input, scoring, daily scheduler, storage, share, sheet UI kit. Sections labeled with `── banner comments ──`. |
-| `verses.js` | **Generated** content pool: `VERSE_TIERS`, 5 tiers × 90 entries of `{ref, context, text:{esv,nkjv,nlt}}`. Don't hand-edit. |
+| `verses.js` | **Generated** content pool: `VERSE_TIERS`, 5 tiers × 90 entries of `{ref, group, rank, context, text:{esv,nkjv,nlt}}`. Don't hand-edit. |
 | `tools/verse_list.py` | The curated source of truth: every verse ref + its context blurb, per tier. |
+| `tools/topverses_ranks.json` | Global topverses.com Bible Rank for every verse in the pool (drives difficulty). Add an entry when adding a verse. |
 | `tools/fetch_verses.py` | Builds `verses.js` from `verse_list.py` via the bolls.life API (`python3 tools/fetch_verses.py`). Refuses to write if any text is missing or a tier isn't a multiple of 6. |
 | `.claude/launch.json` | Dev server (`python3 -m http.server 8472`) for Claude's browser preview. |
 
@@ -47,7 +59,7 @@ whole tier every 90 days.
   Fisher-Yates deal the verses. Same rotation design as Tap-In: each 90-verse
   tier deals every verse exactly once per 90-day cycle, repeat gap ≥ 85 days.
   `SCHEDULE_SEASON` in `game.js` salts the shuffle — bump it to deal a brand-new
-  calendar (done for the December 2026 expansion: `s2`).
+  calendar (`s2` = December 2026 expansion, `s3` = popularity ordering).
 - **Versioned script tags** — `?v=YYYYMMDD` on `verses.js`/`game.js`; bump on
   every push or iOS serves stale JS.
 - **Share text** uses a scheme-less URL so iMessage keeps it inline.

@@ -114,7 +114,9 @@
   // pool), each cycle reshuffles, and the 6-verse block windows guarantee a
   // repeat gap of (tier size - 5) days or more, even across cycle seams.
   // Bump SCHEDULE_SEASON to deal a brand-new calendar (e.g. after a pool change).
-  const SCHEDULE_SEASON = 's2';   // s1 = launch pool (24/tier); s2 = Dec 2026 expansion (90/tier)
+  // s1 = launch pool (24/tier); s2 = Dec 2026 expansion (90/tier);
+  // s3 = popularity tiers (NT split into best known / familiar / deeper cuts)
+  const SCHEDULE_SEASON = 's3';
   function seededOrder(n, seedStr) {
     const idx = Array.from({ length: n }, (_, i) => i);
     const rand = mulberry32(hashStr(seedStr));
@@ -132,16 +134,24 @@
     const block = Math.floor(pos / b);
     return base[block * b + seededOrder(b, `${SCHEDULE_SEASON}-rot-${tier}-${cycle}-${block}`)[pos % b]];
   }
+  // Difficulty follows popularity: one verse is dealt from each tier, then the
+  // day's five are ordered most-popular first (lowest topverses rank), so round 1
+  // is the best-known verse and round 5 the least known. Ties keep tier order.
+  function byPopularity(picks) {
+    return picks.map((v, t) => ({ v, t }))
+      .sort((a, b) => (a.v.rank - b.v.rank) || (a.t - b.t))
+      .map(x => x.v);
+  }
   function buildDaily(dayNum) {
-    return VERSE_TIERS.map((tier, t) => tier.verses[frontVerseIndex(t, dayNum)]);
+    return byPopularity(VERSE_TIERS.map((tier, t) => tier.verses[frontVerseIndex(t, dayNum)]));
   }
   // Practice: a spare verse per tier, reshuffled daily, never today's real verse.
   function buildPractice(dayNum) {
-    return VERSE_TIERS.map((tier, t) => {
+    return byPopularity(VERSE_TIERS.map((tier, t) => {
       const today = frontVerseIndex(t, dayNum);
       const ord = seededOrder(tier.verses.length, `${SCHEDULE_SEASON}-practice-${t}-${dayNum}`);
       return tier.verses[ord.find(i => i !== today)];
-    });
+    }));
   }
 
   // ───────────────────────── Word engine ─────────────────────────
@@ -262,7 +272,7 @@
 
     const roundNo = state.round + 1;
     $('round-label').textContent = `ROUND ${roundNo} OF 5${state.practice ? ' · PRACTICE' : ''}`;
-    $('round-tier').textContent = VERSE_TIERS[state.round].label.toUpperCase();
+    $('round-tier').textContent = verse.group.toUpperCase();   // rounds are ordered by popularity, so show the verse's own book group
     $('round-prompt').innerHTML =
       `<span class="trans-tag">${transOf(transKey).tag}</span>Complete <b>${esc(verse.ref)}</b> — 3 words missing`;
     gsap.fromTo('#round-banner', { y: -16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out' });

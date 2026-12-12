@@ -40,6 +40,10 @@ build step: edit files, push, done.
   (`frontVerseIndex`). Every item exactly once per cycle; repeat gap ≥
   poolSize − blockSize + 1 days (90-item tiers → 85+ days). Grows
   automatically with pool size; keep tier sizes multiples of 6.
+- Difficulty by popularity: content items carry a `rank` (external popularity
+  score). Each day picks one item per tier, then sorts the day's picks by rank
+  so the most familiar item lands in the easiest round. Tiers stay the unit of
+  rotation (and of content mix); rank only decides the round order.
 - `SCHEDULE_SEASON` salts every scheduler seed: bump it to deal a whole new
   calendar after a pool change, without touching the algorithm.
 - `buildPractice(dayNum)`: daily-reshuffled spare picks that never collide

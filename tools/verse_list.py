@@ -323,7 +323,7 @@ VERSE_LIST = [
   ('Proverbs', 17, [22], 'An ancient proverb on the health benefits of joy.'),
   ('Psalms', 24, [1], 'A processional psalm declaring who owns the world.'),
   ('Proverbs', 28, [13], 'Hiding sin versus confessing it - two very different outcomes.'),
-  ('Psalms', 110, [1], 'The Old Testament verse most quoted in the New Testament.'),
+  ('Psalms', 110, [1], 'One of the Old Testament verses quoted most often in the New Testament.'),
   ('Psalms', 91, [1], "The opening of the psalm of shelter in God's shadow."),
   ('Psalms', 119, [11], "The memory-verse verse: hiding God's word in the heart."),
   ('Psalms', 90, [2], "The only psalm attributed to Moses, on God's eternity."),
