@@ -14,7 +14,6 @@
   const SHARE_URL = 'joe-ray-sites.github.io/verse-drop';
 
   const TRANSLATIONS = [
-    { key: 'niv',  tag: 'NIV',  name: 'New International Version' },
     { key: 'esv',  tag: 'ESV',  name: 'English Standard Version' },
     { key: 'nkjv', tag: 'NKJV', name: 'New King James Version' },
     { key: 'nlt',  tag: 'NLT',  name: 'New Living Translation' },
@@ -111,8 +110,11 @@
   // ───────────────────────── Daily content scheduler ─────────────────────────
   // Deterministic from the date alone — same rotation design as Tap-In USA.
   // Each tier's verses are dealt through seeded shuffle-cycles: every verse
-  // appears exactly ONCE per 24-day cycle, each cycle reshuffles, and the
-  // block windows guarantee a repeat gap of 19+ days even across cycle seams.
+  // appears exactly ONCE per cycle (cycle = tier size, 90 days with the current
+  // pool), each cycle reshuffles, and the 6-verse block windows guarantee a
+  // repeat gap of (tier size - 5) days or more, even across cycle seams.
+  // Bump SCHEDULE_SEASON to deal a brand-new calendar (e.g. after a pool change).
+  const SCHEDULE_SEASON = 's2';   // s1 = launch pool (24/tier); s2 = Dec 2026 expansion (90/tier)
   function seededOrder(n, seedStr) {
     const idx = Array.from({ length: n }, (_, i) => i);
     const rand = mulberry32(hashStr(seedStr));
@@ -125,10 +127,10 @@
   function frontVerseIndex(tier, dayNum) {
     const len = VERSE_TIERS[tier].verses.length;
     const b = len % 6 === 0 ? 6 : (len % 2 === 0 ? len >> 1 : len);   // block size
-    const base = seededOrder(len, `rot-${tier}-base`);
+    const base = seededOrder(len, `${SCHEDULE_SEASON}-rot-${tier}-base`);
     const cycle = Math.floor(dayNum / len), pos = dayNum % len;
     const block = Math.floor(pos / b);
-    return base[block * b + seededOrder(b, `rot-${tier}-${cycle}-${block}`)[pos % b]];
+    return base[block * b + seededOrder(b, `${SCHEDULE_SEASON}-rot-${tier}-${cycle}-${block}`)[pos % b]];
   }
   function buildDaily(dayNum) {
     return VERSE_TIERS.map((tier, t) => tier.verses[frontVerseIndex(t, dayNum)]);
@@ -137,7 +139,7 @@
   function buildPractice(dayNum) {
     return VERSE_TIERS.map((tier, t) => {
       const today = frontVerseIndex(t, dayNum);
-      const ord = seededOrder(tier.verses.length, `practice-${t}-${dayNum}`);
+      const ord = seededOrder(tier.verses.length, `${SCHEDULE_SEASON}-practice-${t}-${dayNum}`);
       return tier.verses[ord.find(i => i !== today)];
     });
   }
@@ -227,8 +229,12 @@
     startAt: 0,
     rng: null,               // flavor-text rng
   };
-  let transKey = localStorage.getItem('versedrop-trans') || 'niv';
-  if (!TRANSLATIONS.some(t => t.key === transKey)) transKey = 'niv';
+  // ESV default. Anyone with a retired choice saved (NIV, dropped Dec 2026) falls back to ESV.
+  let transKey = localStorage.getItem('versedrop-trans') || 'esv';
+  if (!TRANSLATIONS.some(t => t.key === transKey)) {
+    transKey = 'esv';
+    localStorage.setItem('versedrop-trans', transKey);
+  }
   const transOf = (k) => TRANSLATIONS.find(t => t.key === k);
   const seedTag = () => (state.practice ? 'p' : 'd') + puzzleNumber();
 

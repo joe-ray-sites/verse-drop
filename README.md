@@ -20,8 +20,12 @@ golf): **250 per correctly placed word**, **+100** for all three, and a **speed
 bonus up to +150** on perfect rounds (full at ≤10s, fading to zero at 70s).
 Max 1,000 per round, **5,000 per day**.
 
-Translations: **NIV** (default), **ESV**, **NKJV**, **NLT** — switchable in the
-☰ menu; the blanks are re-dealt per translation.
+Translations: **ESV** (default), **NKJV**, **NLT** — switchable in the ☰ menu;
+the blanks are re-dealt per translation. (NIV was dropped in December 2026 — see
+Content sourcing below.)
+
+The pool is **450 verses: 90 per round-tier**, so each round cycles through its
+whole tier every 90 days.
 
 ## File map
 
@@ -29,8 +33,9 @@ Translations: **NIV** (default), **ESV**, **NKJV**, **NLT** — switchable in th
 |---|---|
 | `index.html` | All markup + CSS. Header, round banner, verse card + word bank, bottom sheets, modals, toast. |
 | `game.js` | One IIFE: word engine (tokenize/blank-pick/decoys), drag-and-drop + tap-to-place input, scoring, daily scheduler, storage, share, sheet UI kit. Sections labeled with `── banner comments ──`. |
-| `verses.js` | Content pool: `VERSE_TIERS`, 5 tiers × 24 verses of `{ref, context, text:{niv,esv,nkjv,nlt}}`. |
-| `tools/fetch_verses.py` | Regenerates `verses.js` from the bolls.life API. Edit its `TIERS` list to add/swap verses, then `python3 tools/fetch_verses.py`. |
+| `verses.js` | **Generated** content pool: `VERSE_TIERS`, 5 tiers × 90 entries of `{ref, context, text:{esv,nkjv,nlt}}`. Don't hand-edit. |
+| `tools/verse_list.py` | The curated source of truth: every verse ref + its context blurb, per tier. |
+| `tools/fetch_verses.py` | Builds `verses.js` from `verse_list.py` via the bolls.life API (`python3 tools/fetch_verses.py`). Refuses to write if any text is missing or a tier isn't a multiple of 6. |
 | `.claude/launch.json` | Dev server (`python3 -m http.server 8472`) for Claude's browser preview. |
 
 ## Framework conventions kept (from Tap-In USA)
@@ -39,8 +44,10 @@ Translations: **NIV** (default), **ESV**, **NKJV**, **NLT** — switchable in th
   (`versedrop-*-v1` keys; bump the suffix on schema changes).
 - **Date-seeded daily content**: `puzzleNumber()` is a pure function of the
   local calendar date (DST-proof); `mulberry32` + `hashStr` + seeded
-  Fisher-Yates deal the verses. Same rotation design as Tap-In: each 24-verse
-  tier deals every verse exactly once per 24-day cycle, repeat gap ≥ 19 days.
+  Fisher-Yates deal the verses. Same rotation design as Tap-In: each 90-verse
+  tier deals every verse exactly once per 90-day cycle, repeat gap ≥ 85 days.
+  `SCHEDULE_SEASON` in `game.js` salts the shuffle — bump it to deal a brand-new
+  calendar (done for the December 2026 expansion: `s2`).
 - **Versioned script tags** — `?v=YYYYMMDD` on `verses.js`/`game.js`; bump on
   every push or iOS serves stale JS.
 - **Share text** uses a scheme-less URL so iMessage keeps it inline.
@@ -49,12 +56,25 @@ Translations: **NIV** (default), **ESV**, **NKJV**, **NLT** — switchable in th
 
 ## Content sourcing & the Bible APIs
 
-The pool was fetched with `tools/fetch_verses.py` from
-**bolls.life** (`https://bolls.life/get-paralel-verses/`, free JSON, no key),
-which carries all four translations. (Note: bolls.life's NIV text matches the
-**1984 edition** in places — e.g. 2 Tim 1:7 — not the 2011 revision. Swap in
-the official NIV via API.Bible if edition accuracy matters.) The official per-publisher APIs, if you
-ever want live text or more volume (all need free API keys):
+**Which verses:** the launch pool (24 per tier) was hand-picked. The December
+2026 expansion (+66 per tier) was selected from the popularity rankings at
+[topverses.com](https://www.topverses.com/bible) — the overall ranking for the
+New Testament tiers, and the per-book rankings for Psalms, Proverbs and the
+five books of Moses — then hand-reviewed: skipped narrative fragments,
+genealogies, greetings, near-duplicates of verses already in the pool, and a
+few verses that read as contentious out of context.
+
+**Text:** fetched by `tools/fetch_verses.py` from **bolls.life**
+(`https://bolls.life/get-paralel-verses/`, free JSON, no key).
+
+**Why no NIV:** Biblica (the NIV's publisher) had bolls.life withdraw the NIV —
+its API now returns a notice instead of scripture — so there's no licensed free
+source, and Verse Drop removed it rather than ship unlicensed text. Players
+with NIV saved are moved to ESV automatically. Bringing it back would need an
+NIV-approved key from API.Bible.
+
+The official per-publisher APIs, if you ever want live text or more volume
+(all need free API keys):
 
 - **ESV** — [api.esv.org](https://api.esv.org/) (Crossway)
 - **NLT** — [api.nlt.to](https://api.nlt.to/) (Tyndale)
@@ -63,15 +83,15 @@ ever want live text or more volume (all need free API keys):
 
 ### Copyright
 
-All four translations are copyrighted. Each publisher permits quoting up to
+All three translations are copyrighted. Each publisher permits quoting up to
 **500 verses** without written permission provided the copyright notice
-appears; this app stores 120 verses per translation, well inside that limit.
-Required notices:
+appears; this app stores **458 verses per translation** (450 entries, some
+multi-verse) — under the limit, so **keep the pool below 500 verses** when
+adding more. Note the publishers' terms also cap quoted scripture as a share of
+the whole work, which a scripture game can't really satisfy; if the app grows
+beyond a personal project, ask Crossway, Thomas Nelson and Tyndale for
+permission. Required notices:
 
-> Scripture quotations marked NIV are taken from the Holy Bible, New
-> International Version®, NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica,
-> Inc.™ Used by permission. All rights reserved worldwide.
->
 > Scripture quotations marked ESV are from the ESV® Bible (The Holy Bible,
 > English Standard Version®), copyright © 2001 by Crossway. Used by
 > permission. All rights reserved.
